@@ -1,10 +1,3 @@
-"""
-Physics-Based Moon Simulation
-Dependencies: pip install matplotlib numpy scipy
-Run: python3 moon_sim.py
-Output: moon_output.png  +  interactive window
-"""
-
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
@@ -13,15 +6,11 @@ from scipy.ndimage import gaussian_filter
 import warnings
 warnings.filterwarnings("ignore")
 
-# ── Configuration ─────────────────────────────────────────────────────────────
-BG        = "#020309"   # deep-space background
-SIZE      = 800         # render resolution (lower to 600 for faster preview)
-SUN_AZ    = 135         # sun azimuth in degrees
-SUN_EL    = 45          # sun elevation in degrees
-N_CRATERS = 200         # impact craters
-
-
-# ── Terrain ───────────────────────────────────────────────────────────────────
+BG        = "#020309"   
+SIZE      = 800         
+SUN_AZ    = 135         
+SUN_EL    = 45          
+N_CRATERS = 200         
 
 def fractal_noise(size, octaves=9, persistence=0.55, lacunarity=2.0, seed=42):
     rng = np.random.default_rng(seed)
@@ -56,7 +45,6 @@ def add_craters(hmap, n=N_CRATERS, seed=7):
 
 
 def add_maria(hmap, seed=23):
-    """28 % of the surface is darker basalt (lunar maria)."""
     size = hmap.shape[0]
     rng  = np.random.default_rng(seed)
     mn   = gaussian_filter(rng.standard_normal((size, size)), sigma=size // 5)
@@ -76,9 +64,6 @@ def terrain_normals(hmap, scale=1.8):
     L      = np.sqrt(nx**2 + ny**2 + nz**2)
     return nx / L, ny / L, nz / L
 
-
-# ── Moon render ───────────────────────────────────────────────────────────────
-
 def render_moon():
     size = SIZE
 
@@ -95,13 +80,10 @@ def render_moon():
     mask   = dist2 <= R**2
     alpha  = mask.astype(float)
 
-    # Pure sphere normals (guarantee correct hemisphere lighting)
-    # minus on sny converts pixel-row direction to world-y (upward)
     snx =  (xp - cx).astype(float) / (R + 1e-9)
     sny = -(yp - cy).astype(float) / (R + 1e-9)
     snz =  np.sqrt(np.clip(1 - rnorm**2, 0, 1))
 
-    # Small terrain bump for surface texture
     tnx, tny, _ = terrain_normals(height, scale=1.8)
     BUMP = 0.18
     nx = snx + BUMP * tnx * mask
@@ -116,18 +98,17 @@ def render_moon():
     lz = np.sin(se)
 
     cos_i   = nx*lx + ny*ly + nz*lz
-    diffuse = np.clip((cos_i + 0.06) / 0.12, 0, 1)        # smooth terminator
+    diffuse = np.clip((cos_i + 0.06) / 0.12, 0, 1)        
     cos_e   = snz.clip(0.05, 1.0)
-    diffuse = diffuse * (cos_e ** (0.65 - 0.5))            # Minnaert limb
-    diffuse = np.clip(diffuse + 0.06, 0, 1) * mask         # earthshine
+    diffuse = diffuse * (cos_e ** (0.65 - 0.5))            
+    diffuse = np.clip(diffuse + 0.06, 0, 1) * mask         
 
     mare_w  = np.clip(mare_map * 2.5, 0, 1) * mask
-    diffuse = diffuse * (1.0 - 0.40 * mare_w)              # mare darker
+    diffuse = diffuse * (1.0 - 0.40 * mare_w)              
     dmax    = diffuse[mask].max()
     if dmax > 0:
         diffuse /= dmax
 
-    # Specular glint
     hvx = lx;  hvy = ly;  hvz = lz + 1.0
     hvl = np.sqrt(hvx**2 + hvy**2 + hvz**2) + 1e-9
     hvx, hvy, hvz = hvx/hvl, hvy/hvl, hvz/hvl
@@ -155,9 +136,6 @@ def render_moon():
     rgb  = np.clip(rgb, 0, 1)
 
     return np.dstack([rgb, alpha])
-
-
-# ── Background ────────────────────────────────────────────────────────────────
 
 def make_nebula(size, seed=77):
     rng = np.random.default_rng(seed)
@@ -196,9 +174,6 @@ def make_starfield(size, n=2800, seed=99):
     probs  = [p[1] for p in palettes]
     idxs   = rng.choice(len(palettes), n, p=probs)
     return xs, ys, sizes, alphas, [palettes[i][0] for i in idxs]
-
-
-# ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     print("Rendering …  (takes ~12 s)")
